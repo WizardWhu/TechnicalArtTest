@@ -1,59 +1,62 @@
-Shader "Custom/HelloWorld"
+Shader "Basics/HelloWorld"
 {
-    Properties
-    {
-        [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
-        [MainTexture] _BaseMap("Base Map", 2D) = "white" {}
-    }
+	Properties
+	{
+		//The first name is a shader friendly name that will be used within the file
+		//The second name is the human friendly name which will be displayed
+		_BaseColor("Base Color", Color) = (1,1,1,1)
+	}
+	SubShader //The pass
+	{
+		Tags //Key-value pairs of data, determines how and when to use a given subshader or pass
+		{
+			"RenderPipeline" = "UniversalPipeline" //determines what pipeline this is used in
+			"RenderType" = "Opaque" //determines if the object is transparent or opaque
+			"Queue" = "Geometry" //determines when in the render Queue this will be rendered 
+			//Geometry value means that our object renders alongside all of the opaque objects and before the transparent ones
+		}
 
-    SubShader
-    {
-        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" }
+		Pass //Signifies the start of a render pass
+		{
 
-        Pass
-        {
-            HLSLPROGRAM
+			//We have now started to use HLSL instead
+			//We initiate an hlsl program by saying
+			HLSLPROGRAM
+			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
-            #pragma vertex vert
-            #pragma fragment frag
+			//here is how were saying how stuff should get drawn
+			//importing a package for the shader to interact with unity
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+			//Declaring variables within the shader, this should match the first name of the property you gave it
+			float4 _BaseColor;
 
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-                float2 uv : TEXCOORD0;
-            };
+			//Holds all of the variables passed from the mesh to the vertex shader
+			struct appdata
+			{
+				//This variable is used so that we can take the position of a vertex from the mesh and send it to the vertex shader
+				float4 positionOS : POSITION; //called positionOS as its position Object space
+				//By using a specific HLSL syntax called a semantic, we can tell the gpu to map the position of the vertex to this variable
+			};
 
-            struct Varyings
-            {
-                float4 positionHCS : SV_POSITION;
-                float2 uv : TEXCOORD0;
-            };
+			//Holds all of the variables passed from the vertex shader to the fragment shader
+			struct v2f
+			{
+				//This variable is used so that we can take the position of a vertex from clipspace
+				float4 positionCS : SV_POSITION;
+				//We map this to the positionCS variable using the SV_POSITION command, as it signifies to the rasterizer which position data
+				//to use when converting the position data into pixels
+			};
 
-            TEXTURE2D(_BaseMap);
-            SAMPLER(sampler_BaseMap);
+			//Vertex shader that takes an appdata and returns a v2f
+			v2f vert(appdata v)
+			{
+				v2f output = (v2f)0; //Default value
 
-            CBUFFER_START(UnityPerMaterial)
-                half4 _BaseColor;
-                float4 _BaseMap_ST;
-            CBUFFER_END
+				output.positionCS = TransformObjectToHCLip(v.positionOS.xyz);
+			}
+			//We end the program by saying
+			ENDHLSL
 
-            Varyings vert(Attributes IN)
-            {
-                Varyings OUT;
-                OUT.positionHCS = TransformObjectToHClip(IN.positionOS.xyz);
-                OUT.uv = TRANSFORM_TEX(IN.uv, _BaseMap);
-                return OUT;
-                
-            }
-
-            half4 frag(Varyings IN) : SV_Target
-            {
-                half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor;
-                return color;
-            }
-            ENDHLSL
-        }
-    }
+		}
+	}
 }
