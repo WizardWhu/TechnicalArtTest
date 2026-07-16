@@ -22,6 +22,9 @@ Shader "Basics/HelloWorld"
 			//We have now started to use HLSL instead
 			//We initiate an hlsl program by saying
 			HLSLPROGRAM
+
+			#pragma vertex vert
+			#pragma fragment frag
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
 			//here is how were saying how stuff should get drawn
@@ -50,13 +53,19 @@ Shader "Basics/HelloWorld"
 			//Vertex shader that takes an appdata and returns a v2f
 			v2f vert(appdata v)
 			{
-				v2f output = (v2f)0; //Default value
-
-				output.positionCS = TransformObjectToHCLip(v.positionOS.xyz);
+				v2f output = (v2f) 0 ; //Default value
+				output.positionCS = TransformObjectToHClip(v.positionOS.xyz);
+				return output;
 			}
+			//Fragment Shader! We can take stuff and change it to be 
+			float4 frag(v2f pos) : SV_Target
+			{
+				float4 Color = _BaseColor;
+				return Color;
+			}
+
 			//We end the program by saying
 			ENDHLSL
-
 		}
 	}
 }
